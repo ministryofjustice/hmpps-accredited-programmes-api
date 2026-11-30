@@ -33,7 +33,7 @@ and [#48606](https://github.com/ministryofjustice/cloud-platform-environments/pu
 |-------|-------|------------|--------|
 | A. Terraform PR | Us | Add replica, Datahub SG, parameter groups (steps 0-2). | Done - draft PR open, GitHub checks and `plan-live` pass |
 | B. Review plan | Us | Confirm plan: replica created, primary updated in place (no destroy/replace), static params `pending-reboot`, `hot_standby_feedback` on replica only. | Done - plan: 9 add, 2 change, 1 destroy (old unused `-upgrade` parameter group) |
-| A2. Preprod trial | Us | Preprod PR #48606 merged. First apply failed with `InvalidDBInstanceState: DB instance is not in the available state` on `CreateDBInstanceReadReplica` (primary was busy applying its new parameter group). Wait for primary `Available`, then re-run the apply; Terraform only creates the missing resources. | Retry reported green - verify replica Available and `rds-postgresql-read-replica-output` secret exists |
+| A2. Preprod trial | Us | Preprod PR #48606 merged. First apply failed with `InvalidDBInstanceState: DB instance is not in the available state` on `CreateDBInstanceReadReplica` (primary was busy applying its new parameter group). Wait for primary `Available`, then re-run the apply; Terraform only creates the missing resources. | Retry PR #48867 merged; `apply-namespace-changes-live#27293` succeeded and secret `rds-postgresql-read-replica-output` exists. Replica created. Reboot of primary and replica still outstanding |
 | C. Approval | Cloud Platform team | OPA auto-approve fails the allowlist check for a read replica, so request manual approval in #ask-cloud-platform. Mark PR ready for review. | To do |
 | D. Merge and apply | Us / Cloud Platform | Before merging, check the Prod primary is `Available` (RDS console) and has no pending modifications, and get a fresh `plan-live` on the latest commit (`2d66ec736e`) - lesson from the Preprod failure. Merge PR. Apply creates the replica and attaches the new parameter group to the primary. | To do |
 | E. Reboot primary | Us | Primary parameter group moves from `default.postgres16` to the custom group. Reboot in an agreed window so `rds.logical_replication` and `shared_preload_libraries` take effect. Then reboot replica if it shows `pending-reboot`. | To do |
@@ -108,7 +108,8 @@ Plaintext JSON in `external/dpr-dps-<service>-source-secrets`:
 - DMS endpoint (step 6): `CaptureDdls=false`, `HeartbeatEnable=true`, port 5432, `Username=digital_prison_reporting`, server is the replica host, extra attributes `PluginName=test_decoding;slotName=dpr_replication_slot`.
 
 ## Plan to finish the ticket (checklist)
-- [ ] 1. Preprod: confirm retry apply succeeded (replica Available, secret exists); reboot primary and replica; verify parameters (stage F).
+- [x] 1a. Preprod: retry apply succeeded; replica created and secret exists.
+- [ ] 1b. Preprod: Cloud Platform reboot primary and replica; verify parameters (stage F).
 - [ ] 2. Prod PR #48567: fresh plan on `2d66ec736e` is as expected (stage B).
 - [ ] 3. Get manual approval in #ask-cloud-platform; mark PR ready (stage C).
 - [ ] 4. Confirm Prod primary is Available; merge in an agreed window; watch the apply (stage D). If `InvalidDBInstanceState` recurs, wait and re-run.
