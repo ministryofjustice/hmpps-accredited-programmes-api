@@ -33,8 +33,9 @@ and [#48606](https://github.com/ministryofjustice/cloud-platform-environments/pu
 |-------|-------|------------|--------|
 | A. Terraform PR | Us | Add replica, Datahub SG, parameter groups (steps 0-2). | Done - draft PR open, GitHub checks and `plan-live` pass |
 | B. Review plan | Us | Confirm plan: replica created, primary updated in place (no destroy/replace), static params `pending-reboot`, `hot_standby_feedback` on replica only. | Done - plan: 9 add, 2 change, 1 destroy (old unused `-upgrade` parameter group) |
+| A2. Preprod trial | Us | Preprod PR #48606 merged. First apply failed with `InvalidDBInstanceState: DB instance is not in the available state` on `CreateDBInstanceReadReplica` (primary was busy applying its new parameter group). Wait for primary `Available`, then re-run the apply; Terraform only creates the missing resources. | Retry reported green - verify replica Available and `rds-postgresql-read-replica-output` secret exists |
 | C. Approval | Cloud Platform team | OPA auto-approve fails the allowlist check for a read replica, so request manual approval in #ask-cloud-platform. Mark PR ready for review. | To do |
-| D. Merge and apply | Us / Cloud Platform | Merge PR. Apply creates the replica and attaches the new parameter group to the primary. | To do |
+| D. Merge and apply | Us / Cloud Platform | Before merging, check the Prod primary is `Available` (RDS console) and has no pending modifications, and get a fresh `plan-live` on the latest commit (`2d66ec736e`) - lesson from the Preprod failure. Merge PR. Apply creates the replica and attaches the new parameter group to the primary. | To do |
 | E. Reboot primary | Us | Primary parameter group moves from `default.postgres16` to the custom group. Reboot in an agreed window so `rds.logical_replication` and `shared_preload_libraries` take effect. Then reboot replica if it shows `pending-reboot`. | To do |
 | F. Verify parameters | Us | Check `SHOW rds.logical_replication;`, `SHOW shared_preload_libraries;`, replica `SHOW hot_standby_feedback;`, and that the replica is in sync. | To do |
 | G. Postgres user | Us (DB admin) | On the primary: create `digital_prison_reporting`, grant `rds_superuser` and `rds_replication`; verify grants. | To do |
@@ -105,6 +106,18 @@ Plaintext JSON in `external/dpr-dps-<service>-source-secrets`:
 - Slot (step 5, replica): drop any old slot first (`select pg_drop_replication_slot('dpr_replication_slot');`), then `select * from pg_create_logical_replication_slot('dpr_replication_slot', 'test_decoding');` and confirm in `pg_replication_slots`. Create it only just before the DMS task starts (needs DMS >= 3.6.1).
 - Extension (step 5, primary): `create extension pglogical;` then confirm in `pg_extension`.
 - DMS endpoint (step 6): `CaptureDdls=false`, `HeartbeatEnable=true`, port 5432, `Username=digital_prison_reporting`, server is the replica host, extra attributes `PluginName=test_decoding;slotName=dpr_replication_slot`.
+
+## Plan to finish the ticket (checklist)
+- [ ] 1. Preprod: confirm retry apply succeeded (replica Available, secret exists); reboot primary and replica; verify parameters (stage F).
+- [ ] 2. Prod PR #48567: fresh plan on `2d66ec736e` is as expected (stage B).
+- [ ] 3. Get manual approval in #ask-cloud-platform; mark PR ready (stage C).
+- [ ] 4. Confirm Prod primary is Available; merge in an agreed window; watch the apply (stage D). If `InvalidDBInstanceState` recurs, wait and re-run.
+- [ ] 5. Reboot Prod primary then replica; verify parameters (stages E-F).
+- [ ] 6. Create `digital_prison_reporting` user (stage G).
+- [ ] 7. Send Datahub point of contact; share credentials via Secrets Manager (stages H1-H2).
+- [ ] 8. Datahub: contracts, pglogical, slot, DMS endpoint/task (stages I-K).
+- [ ] 9. Ask Datahub whether Dev is needed.
+- [ ] 10. Monitor (stage L), update and close APG-2659.
 
 ## Verification
 - [ ] Replica reachable from Datahub (port 5432 via SG).
