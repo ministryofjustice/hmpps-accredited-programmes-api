@@ -7,8 +7,8 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 plugins {
   id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.2"
   `jvm-test-suite`
-  kotlin("plugin.spring") version "2.4.21"
-  kotlin("plugin.jpa") version "2.4.21"
+  kotlin("plugin.spring") version "2.5.0"
+  kotlin("plugin.jpa") version "2.5.0"
 }
 
 configurations {
@@ -26,7 +26,7 @@ configurations {
 dependencies {
   val kotestVersion = "6.2.7"
   val springdocVersion = "3.2.1"
-  val sentryVersion = "8.66.0"
+  val sentryVersion = "8.67.0"
   val jsonWebtokenVersion = "0.13.0"
   val springSecurityVersion = "7.2.0"
   val flywayVersion = "13.13.0"
@@ -76,7 +76,7 @@ dependencies {
   testImplementation("org.testcontainers:testcontainers-localstack:2.0.5")
   testImplementation("org.testcontainers:testcontainers-junit-jupiter:2.0.5")
   testImplementation("org.jetbrains.kotlin:kotlin-test")
-  testImplementation("uk.gov.justice.service.hmpps:hmpps-subject-access-request-test-support:2.11.0")
+  testImplementation("uk.gov.justice.service.hmpps:hmpps-subject-access-request-test-support:2.12.0")
   testImplementation("uk.gov.justice.service.hmpps:hmpps-kotlin-spring-boot-starter-test:3.1.0")
 
   runtimeOnly("org.flywaydb:flyway-database-postgresql:$flywayVersion")
