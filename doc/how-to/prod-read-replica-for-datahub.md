@@ -111,7 +111,7 @@ Repos: `modernisation-platform-environments` (MP, secret host, Datahub-owned) an
 - Terraform manages the DB user (`cyrilgdn/postgresql` provider, `random_password`, `postgresql_grant_role` for `rds_superuser` and `rds_replication`) and writes the secret with `aws_secretsmanager_secret_version` using provider alias `aws.secrets` (assume role). Our `versions.tf` needs the `postgresql` provider added.
 - Secret JSON: both `user` and `username`; `heartbeat_endpoint` blank when no replica. For us: Prod and Preprod `endpoint` = replica host, `heartbeat_endpoint` = primary host; Dev (no replica) both = primary host.
 - ARNS also writes a `dpr-db-credentials` Kubernetes secret (optional for us).
-- Our manually created `digital_prison_reporting` role (Prod, Preprod) must be **imported** into Terraform, or Terraform fails with "already exists"; Terraform then sets its own password. Do not share the manually generated password files; delete them. Ask Datahub if the role name matters (ARNS uses `digital_prison_reporting_user`).
+- Our manually created `digital_prison_reporting` role (Dev, Preprod, Prod) must be **dropped** before the stage 1 apply (Concourse Terraform 1.2.5 cannot import), or Terraform fails with "already exists"; Terraform then creates it and sets its own password. Do not share the manually generated password files; delete them. Ask Datahub if the role name matters (ARNS uses `digital_prison_reporting_user`).
 
 **Findings from the MP repo (`modernisation-platform-environments/terraform/environments/digital-prison-reporting`, reviewed 2026-12-07)**
 - We are **not** in `application_variables.json` in any environment yet (no `accredited`/`programmes` entries).
@@ -158,7 +158,11 @@ Plaintext JSON in `external/dpr-dps-<service>-source-secrets`:
 - [x] 6. Create `digital_prison_reporting` user (stage G): grants added; password set and verified.
 - [x] 7a. Send Datahub access request (stage H1) - sent 2026-12-01.
 - [ ] 7b. Reply to Datahub (see "Order of work"): need Dev, add our domains, confirm service name and role ARN allowed.
-- [ ] 7c. Review the CP reference implementation (`hmpps-assess-risks-and-needs-integrations-dev`); raise CP PRs per namespace (prod, preprod, dev) for the intermediary role + MP secret write, using the two-stage apply.
+- [x] 7b. Reply to Datahub sent 2026-12-07; waiting for their answer (domain list and secret name, Glue connection, role ARN, secret contents, DB user name, primary-only Dev).
+- [~] 7c. Stage 1 draft PRs raised 2026-12-07 (cloud-platform-environments): Dev #49083, Preprod #49087, Prod #49088. Each adds the `postgresql` provider, the intermediary role `accredited-programmes-<env>-mp-secrets-access` + policy, the Terraform-managed `digital_prison_reporting` user (`rds_superuser`, `rds_replication`, random 32-char password) and a `dpr-db-credentials` k8s secret. MP accounts from the ARNS config: dev `771283872747`, preprod `972272129531`, prod `004723187462`.
+  - **Before merging each:** confirm secret name/MP account with Datahub (policy is provisional: `external/dpr-pr-accredited-programmes-source-secrets-*`), and `DROP ROLE digital_prison_reporting;` in that environment (Concourse Terraform 1.2.5 has no import blocks; nothing is connected as the role). Merge Prod in a quiet moment.
+  - **Stage 2 (later, per namespace, >= 5 min after stage 1 apply):** add the `aws.secrets` provider (assume the intermediary role) and `aws_secretsmanager_secret_version` with the real secret ARN from Datahub.
+  - Remove worktrees afterwards: `../cpe-dev-secrets`, `../cpe-preprod-secrets`, `../cpe-prod-secrets`.
 - [ ] 7d. Datahub add our domains on the MP side (their PR in `modernisation-platform-environments`).
 - [ ] 8. Datahub: contracts, pglogical, slot, DMS endpoint/task (stages I-K).
 - [x] 9. Dev: Datahub confirmed they **need Dev** (2026-12-07). Primary-only (no replica; `endpoint` and `heartbeat_endpoint` both the primary). Done 2026-12-07:
