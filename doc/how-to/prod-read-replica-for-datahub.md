@@ -39,8 +39,8 @@ and [#48606](https://github.com/ministryofjustice/cloud-platform-environments/pu
 | E. Reboot primary | Us | Primary parameter group moves from `default.postgres16` to the custom group. Reboot in an agreed window so `rds.logical_replication` and `shared_preload_libraries` take effect. Then reboot replica if it shows `pending-reboot`. The apply did not reboot the primary, so `rds.logical_replication` and `shared_preload_libraries` are still `pending-reboot`. | Done 2026-12-01 - primary rebooted 07:13 UTC (~1 min downtime, via temporary pod with the AWS CLI on the service account); replica rebooted by Cloud Platform |
 | F. Verify parameters | Us | Check `SHOW rds.logical_replication;`, `SHOW shared_preload_libraries;`, replica `SHOW hot_standby_feedback;`, and that the replica is in sync. | Done - both: `rds.logical_replication=on`, `wal_level=logical`, `pglogical` preloaded; replica: `pg_is_in_recovery=t`, `hot_standby_feedback=on`, lag ~8s |
 | G. Postgres user | Us (DB admin) | On the primary: create `digital_prison_reporting`, grant `rds_superuser` and `rds_replication`; verify grants. | Done 2026-12-01 - role already existed (login, `pg_read_all_data`, no password set by us); added `rds_superuser` and `rds_replication`, verified on primary and replica. Password reset 2026-12-01 to a random alphanumeric value and login verified on primary and replica; share via H2 |
-| H1. Request Datahub AWS access | Us | Email/Slack Datahub a single point-of-contact email. Datahub raise a ticket, add us to the `hmpps-digital-prison-reporting` GitHub team and create the Terraform-managed placeholder secrets (Prod placeholder may lag non-Prod). | To do |
-| H2. Share credentials | Us | In the Datahub AWS account (eu-west-2, role `modernisation-platform-developer`), edit secret `external/dpr-dps-<service>-source-secrets` (see "Datahub secret format"). Never commit credentials. | To do (after H1) |
+| H1. Request Datahub AWS access | Us | Email/Slack Datahub a single point-of-contact email. Datahub raise a ticket, add us to the `hmpps-digital-prison-reporting` GitHub team and create the Terraform-managed placeholder secrets (Prod placeholder may lag non-Prod). | Done 2026-12-01 - request sent. 2026-12-07 Datahub replied: **they need Dev too**, and the secret process has **changed** to cross-account secret sharing (DHS-643) - see "Cross-account secret sharing". Superseded H2 below |
+| H2. Share credentials | Us | In the Datahub AWS account (eu-west-2, role `modernisation-platform-developer`), edit secret `external/dpr-dps-<service>-source-secrets` (see "Datahub secret format"). Never commit credentials. **Superseded by the cross-account process (below)** - confirm with Datahub whether our service still uses the old manual console flow. | Blocked on Datahub answer |
 | I. Extract contracts | Datahub | Extract data contracts using the new user via the DPR jump server. | Waiting on H |
 | J. Logical replication | Datahub | `create extension pglogical;` on the primary. Create `dpr_replication_slot` (`test_decoding`) on the replica just before the DMS task starts. | Waiting on I |
 | K. DMS endpoint | Datahub | Configure the source endpoint with the replica host and `PluginName=test_decoding;slotName=dpr_replication_slot`. | Waiting on J |
@@ -87,6 +87,31 @@ and [#48606](https://github.com/ministryofjustice/cloud-platform-environments/pu
 - [ ] 5. Replica slot: Datahub creates `dpr_replication_slot` (`test_decoding`) on the replica **just before** starting the DMS task (otherwise it may be invalidated, `wal_status = lost`). `create extension pglogical;` on the primary.
 - [ ] 6. DMS source endpoint using the replica host with extra attributes `PluginName=test_decoding;slotName=dpr_replication_slot`.
 
+## Cross-account secret sharing (new Datahub process, DHS-643)
+
+Datahub replied 2026-12-07 with a new guide, "Cross-Account Secret Sharing, Cloud Platform to Modernisation Platform". CP and MP are in different AWS organisations (different SCPs), so MP cannot assume a role in CP. Instead the **MP account hosts the secret** and **CP writes the credentials into it** via an intermediary IAM role. Datahub then read it inside their own account.
+
+Repos: `modernisation-platform-environments` (MP, secret host, Datahub-owned) and `cloud-platform-environments` (CP, our side).
+
+**MP side (Datahub does this)**
+- Add our domain to `probation_domains` in `terraform/environments/digital-prison-reporting/application_variables.json` per environment with `share_with_cloud_platform: true`.
+- Module `data_source_secret` creates secret `external/dpr-<service>-source-secrets` (name per module: `external/{project_id}-{ingestion_domain_name}-source-secrets`), encrypted with the shared KMS key `alias/crossaccount-secrets-kms-{env}`. A resource policy gives the CP account root (`754256621582`) read/write. Placeholder values are created; Terraform ignores later changes.
+- MP account ID in the example is `771283872747` (`development/...` secret prefix) - confirm per environment.
+
+**CP side (we do this, one namespace per PR)**
+- Intermediary IAM role (e.g. `mp-secrets-access-role.tf`): trust policy only for the `manager-concourse` IAM user. Policy allows `secretsmanager:GetSecretValue`, `DescribeSecret`, `PutSecretValue` on the MP secret ARN (wildcard pattern in the example `dpr-crossaccount-assessment-*`) and `kms:Decrypt`, `DescribeKey`, `GenerateDataKey` on the MP KMS key.
+- Terraform `aws.secrets` provider alias assumes that role; `aws_secretsmanager_secret_version` writes the JSON (same fields as below) to the MP secret.
+- Reference implementation: `hmpps-assess-risks-and-needs-integrations-dev/resources/mp-secrets-access-role.tf` and `rds-assessment-view.tf` in cloud-platform-environments. Copy that, not the abstract description.
+- **Two-stage apply** because of IAM propagation delay (~5 min): Stage 1 applies the role/policy with the secret-version resource commented out. Stage 2, after at least 5 minutes, uncomments it and applies again.
+- All four layers must allow it or you get `AccessDeniedException`: STS trust, CP IAM policy, MP secret resource policy, MP KMS key policy.
+
+**Open points to ask Datahub**
+- Is the old manual Secrets Manager console flow (H2) fully replaced for us, or optional?
+- Exact secret names/ARNs and KMS key ARN per environment (dev, test, preprod, prod).
+- Do they need `user`/`username` both and `heartbeat_endpoint`, as before?
+- Does Terraform in our namespace need to create the DB user (as Assess Risks and Needs do), or can we reuse the manually created `digital_prison_reporting` user? Passwords must not be in plain state if avoidable.
+- Does the new flow involve us writing a password generated by Terraform (random_password) rather than a manual one? If so the `digital_prison_reporting` password set manually on 2026-12-01 (Prod and Preprod) would need aligning.
+
 ## Datahub secret format (step H2)
 
 Plaintext JSON in `external/dpr-dps-<service>-source-secrets`:
@@ -115,9 +140,12 @@ Plaintext JSON in `external/dpr-dps-<service>-source-secrets`:
 - [x] 4. Prod PR merged; apply `#27302` succeeded; replica created (stage D).
 - [x] 5. Reboot Prod primary then replica; verify parameters (stages E-F).
 - [x] 6. Create `digital_prison_reporting` user (stage G): grants added; password set and verified.
-- [ ] 7. Send Datahub point of contact; share credentials via Secrets Manager (stages H1-H2).
+- [x] 7a. Send Datahub access request (stage H1) - sent 2026-12-01.
+- [ ] 7b. Reply to Datahub's questions (open points above) and agree the Dev approach.
+- [ ] 7c. Review the CP reference implementation (`hmpps-assess-risks-and-needs-integrations-dev`); raise CP PRs per namespace (prod, preprod, dev) for the intermediary role + MP secret write, using the two-stage apply.
+- [ ] 7d. Datahub add our domains on the MP side (their PR in `modernisation-platform-environments`).
 - [ ] 8. Datahub: contracts, pglogical, slot, DMS endpoint/task (stages I-K).
-- [ ] 9. Ask Datahub whether Dev is needed.
+- [ ] 9. Dev: Datahub confirmed they **need Dev** (2026-12-07). Do a primary-only Dev PR (SG + parameters + `digital_prison_reporting` user; no replica; `endpoint` and `heartbeat_endpoint` both the primary), then reboot Dev.
 - [ ] 10. Monitor (stage L), update and close APG-2659.
 
 ## Verification
@@ -133,6 +161,6 @@ Plaintext JSON in `external/dpr-dps-<service>-source-secrets`:
 - Replica adds cost.
 
 ## Open questions
-- Which environments get a replica? Decision: Prod and Preprod. Dev is skipped unless Datahub asks for it (it would be a primary-only PR: SG + parameters, no replica; `endpoint` and `heartbeat_endpoint` both the primary).
+- Which environments get a replica? Decision: Prod and Preprod. Update 2026-12-07: Datahub **do need Dev** (Datahub dev and test both map to our Dev) - do it as a primary-only PR: SG + parameters, no replica; `endpoint` and `heartbeat_endpoint` both the primary).
 - Current Prod engine version?
 - Who holds the DB admin access to run the user grants?
