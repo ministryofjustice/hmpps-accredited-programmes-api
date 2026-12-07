@@ -123,7 +123,7 @@ Repos: `modernisation-platform-environments` (MP, secret host, Datahub-owned) an
 
 **Order of work (secret ARN comes later)**
 1. Reply to Datahub: yes need Dev; ask them to add our domains (dev, test, preprod, prod) per the new process, confirm service name and that our role ARNs are allowed on the secret and KMS key.
-2. Meanwhile, do what doesn't need the ARN: Dev primary PR (SG, parameters, reboot) and the intermediary IAM role + `aws.secrets` provider + postgresql provider and user (stage 1 apply).
+2. Meanwhile, do what doesn't need the ARN: Dev primary PR (SG, parameters, reboot - done 2026-12-07) and the intermediary IAM role + `aws.secrets` provider + postgresql provider and user (stage 1 apply).
 3. Once Datahub create the secrets, read each ARN in the Datahub AWS Secrets Manager (eu-west-2, role `modernisation-platform-developer`, correct account per environment).
 4. Add the ARN and the `aws_secretsmanager_secret_version` write, wait at least 5 minutes after the IAM change (stage 2 apply).
 5. Tell Datahub; they extract contracts, create the slot and configure DMS.
@@ -161,7 +161,12 @@ Plaintext JSON in `external/dpr-dps-<service>-source-secrets`:
 - [ ] 7c. Review the CP reference implementation (`hmpps-assess-risks-and-needs-integrations-dev`); raise CP PRs per namespace (prod, preprod, dev) for the intermediary role + MP secret write, using the two-stage apply.
 - [ ] 7d. Datahub add our domains on the MP side (their PR in `modernisation-platform-environments`).
 - [ ] 8. Datahub: contracts, pglogical, slot, DMS endpoint/task (stages I-K).
-- [ ] 9. Dev: Datahub confirmed they **need Dev** (2026-12-07). Do a primary-only Dev PR (SG + parameters + `digital_prison_reporting` user; no replica; `endpoint` and `heartbeat_endpoint` both the primary), then reboot Dev.
+- [x] 9. Dev: Datahub confirmed they **need Dev** (2026-12-07). Primary-only (no replica; `endpoint` and `heartbeat_endpoint` both the primary). Done 2026-12-07:
+  - PR #49071 (parameters, SG was already attached) merged; Concourse `apply-namespace-changes-live#27483` passed (2 added, 1 changed, 0 destroyed).
+  - Primary `cloud-platform-8ec03e49ab6abf06` rebooted 11:19 UTC (about 1 minute); parameter group `in-sync`.
+  - Verified: `rds.logical_replication=on`, `wal_level=logical`, `pglogical` preloaded, `max_slot_wal_keep_size=40000`, `wal_sender_timeout=0`.
+  - `digital_prison_reporting` already existed; granted `rds_superuser` and `rds_replication` (also has `pg_read_all_data`). No manual password set - expected to be managed by Terraform in the cross-account flow.
+  - Still to confirm with Datahub that primary-only Dev is acceptable.
 - [ ] 10. Monitor (stage L), update and close APG-2659.
 
 ## Verification
