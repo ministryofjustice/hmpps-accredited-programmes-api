@@ -7,8 +7,7 @@ services:
     ports:
       - "9090:8080"
     healthcheck:
-      test:
-        [ "CMD", "curl", "-f", "http://localhost:8080/auth/health" ]
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/8080"]
     environment:
       - SPRING_PROFILES_ACTIVE=dev
       - APPLICATION_AUTHENTICATION_UI_ALLOWLIST=0.0.0.0/0
@@ -139,15 +138,14 @@ services:
       - '9102:8080'
 
   hmpps-accredited-programmes-api:
-    image: quay.io/hmpps/hmpps-accredited-programmes-api:latest
+    image: ghcr.io/ministryofjustice/hmpps-accredited-programmes-api:latest
     container_name: hmpps-accredited-programmes-api
     networks:
       - hmpps
     ports:
       - "8080:8080"
     healthcheck:
-      test:
-        [ "CMD", "curl", "-f", "http://localhost:8080/health" ]
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/8080"]
     depends_on:
       postgresql:
         condition: service_healthy
@@ -157,6 +155,7 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=dev,local,seed
       - HMPPS_AUTH_URL=http://hmpps-auth:8080/auth
+      - HMPPS_SQS_LOCALSTACKURL=http://localstack:4566
       - SERVICES_PRISONER-SEARCH-API_BASE-URL=http://wiremock:8080
       - SERVICES_PRISON-REGISTER-API_BASE-URL=http://prison-register-api:8080
       - SERVICES_OASYS-API_BASE-URL=http://wiremock:8080

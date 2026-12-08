@@ -15,9 +15,7 @@ generic-service:
     host: app-hostname.local    # override per environment
     tlsSecretName: hmpps-accredited-programmes-api-cert
 
-  # Environment variables to load into the deployment
   env:
-    JAVA_OPTS: "-Xmx512m"
     SERVER_PORT: "8080"
     SPRING_PROFILES_ACTIVE: "logstash"
     APPLICATIONINSIGHTS_CONNECTION_STRING: "InstrumentationKey=$(APPINSIGHTS_INSTRUMENTATIONKEY)"
@@ -67,6 +65,7 @@ generic-service:
       HMPPS_SQS_QUEUES_HMPPSDOMAINEVENTSQUEUE_DLQ_NAME: "sqs_queue_name"
 generic-prometheus-alerts:
   targetApplication: hmpps-accredited-programmes-api
+  cronJobTargetOverride: "hmpps-accredited-programmes-api(-.*)?|data-extractor-analytics|db-refresh-job"
 
 dataExtractorEnabled: true
 
