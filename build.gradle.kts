@@ -27,7 +27,6 @@ dependencies {
   val kotestVersion = "6.2.7"
   val springdocVersion = "3.2.1"
   val sentryVersion = "8.66.0"
-  val jsonWebtokenVersion = "0.13.0"
   val springSecurityVersion = "7.2.0"
   val flywayVersion = "13.13.0"
 
@@ -39,7 +38,6 @@ dependencies {
   implementation("org.springframework.boot:spring-boot-starter-webflux")
   implementation("org.springframework.boot:spring-boot-starter-security")
   implementation("org.springframework.boot:spring-boot-starter-web")
-  implementation("org.springframework.boot:spring-boot-starter-cache")
   implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
   implementation("org.springframework.boot:spring-boot-starter-oauth2-client")
   implementation("org.springframework.boot:spring-boot-starter-data-jpa")
@@ -53,20 +51,15 @@ dependencies {
   implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:$springdocVersion")
 
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
-  implementation("org.openfolder:kotlin-asyncapi-spring-web:3.2.4")
   implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.29")
   implementation("org.apache.tomcat.embed:tomcat-embed-websocket:11.0.29")
 
   testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
   testImplementation("com.ninja-squad:springmockk:5.0.1")
-  testImplementation("io.jsonwebtoken:jjwt-api:$jsonWebtokenVersion")
-  testImplementation("io.jsonwebtoken:jjwt-impl:$jsonWebtokenVersion")
-  testImplementation("io.jsonwebtoken:jjwt-orgjson:$jsonWebtokenVersion")
   testImplementation("au.com.dius.pact.provider:junit5spring:4.7.7")
   testImplementation("org.springframework.security:spring-security-test:$springSecurityVersion")
   testImplementation("org.wiremock:wiremock-standalone:3.13.2")
   testImplementation("org.springframework.boot:spring-boot-starter-test")
-  testImplementation("org.springframework.boot:spring-boot-starter-webclient-test")
   testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
   testImplementation("org.springframework.boot:spring-boot-starter-webflux-test")
   testImplementation("org.awaitility:awaitility-kotlin")
