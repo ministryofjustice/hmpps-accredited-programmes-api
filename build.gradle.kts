@@ -23,6 +23,9 @@ configurations {
   }
 }
 
+// CVE-2026-147430
+ext["netty.version"] = "4.2.22.Final"
+
 dependencies {
   val kotestVersion = "6.2.7"
   val springdocVersion = "3.2.1"
