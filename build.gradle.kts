@@ -23,7 +23,8 @@ configurations {
   }
 }
 
-ext["netty.version"] = "4.2.18.Final"
+// CVE-2026-147430
+ext["netty.version"] = "4.2.22.Final"
 // CVE-2026-47884 / CVE-2026-47890
 ext["spring-framework.version"] = "7.0.10"
 // CVE-2026-59270
