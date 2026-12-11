@@ -30,4 +30,4 @@ class AllocationManagerApiWebClientHealthCheck(@Qualifier("allocationManagerApiW
 class NomisUserRolesApiWebClientHealthCheck(@Qualifier("nomisUserRolesApiWebClient") webClient: WebClient) : HealthPingCheck(webClient)
 
 @Component
-class PrisonerAlertsApiWebClientHealthCheck(@Qualifier("prisonerSearchApiWebClient") webClient: WebClient) : HealthPingCheck(webClient)
+class PrisonerAlertsApiWebClientHealthCheck(@Qualifier("prisonerAlertsApiWebClient") webClient: WebClient) : HealthPingCheck(webClient)

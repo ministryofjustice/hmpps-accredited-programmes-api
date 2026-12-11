@@ -7,7 +7,6 @@ generic-service:
     tlsSecretName: hmpps-accredited-programmes-api-prod-cert
 
   env:
-    JAVA_OPTS: "-Xmx2048m"
     HMPPS_AUTH_URL: https://sign-in.hmpps.service.justice.gov.uk/auth
     SERVICES_PRISON-API_BASE-URL: https://prison-api.prison.service.justice.gov.uk
     SERVICES_PRISONER-SEARCH-API_BASE-URL: https://prisoner-search.prison.service.justice.gov.uk
@@ -36,14 +35,12 @@ generic-service:
 # CloudPlatform AlertManager receiver to route prometheus alerts to slack
 # See https://user-guide.cloud-platform.service.justice.gov.uk/documentation/monitoring-an-app/how-to-create-alarms.html#creating-your-own-custom-alerts
 generic-prometheus-alerts:
-  alertSeverity: hmpps-accredited-programmes-alerts-prod
-
-elasticCacheAlertsClusterIds:
-  - "cp-6452ece94964c687-001"
-  - "cp-6452ece94964c687-002"
-
-rdsAlertsDatabases:
-  "db36754f4afedbe608": "Accredited Programmes API Database"
+  alertSeverityOverride: hmpps-accredited-programmes-alerts-prod
+  elastiCacheAlertsClusterIds:
+    cp-6452ece94964c687-001: "Accredited Programmes ElastiCache node 1"
+    cp-6452ece94964c687-002: "Accredited Programmes ElastiCache node 2"
+  rdsAlertsDatabases:
+    db36754f4afedbe608: "Accredited Programmes API Database"
 
 dataExtractorEnabled: true
 dataRefreshEnabled: true

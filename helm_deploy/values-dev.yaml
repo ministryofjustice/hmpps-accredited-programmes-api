@@ -34,14 +34,12 @@ generic-service:
 # CloudPlatform AlertManager receiver to route prometheus alerts to slack
 # See https://user-guide.cloud-platform.service.justice.gov.uk/documentation/monitoring-an-app/how-to-create-alarms.html#creating-your-own-custom-alerts
 generic-prometheus-alerts:
-  alertSeverity: digital-prison-service-dev
-
-elasticCacheAlertsClusterIds:
-  - "cp-77908e27cb279610-001"
-  - "cp-77908e27cb279610-002"
-
-rdsAlertsDatabases:
-  "db8ec03e49ab6abf06": "Accredited Programmes API Database"
+  alertSeverityOverride: digital-prison-service-dev
+  elastiCacheAlertsClusterIds:
+    cp-77908e27cb279610-001: "Accredited Programmes ElastiCache node 1"
+    cp-77908e27cb279610-002: "Accredited Programmes ElastiCache node 2"
+  rdsAlertsDatabases:
+    db8ec03e49ab6abf06: "Accredited Programmes API Database"
 
 dataExtractorEnabled: true
 dataRefreshEnabled: false
