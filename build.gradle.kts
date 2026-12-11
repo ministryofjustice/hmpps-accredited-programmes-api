@@ -102,7 +102,7 @@ testing {
         all {
           testTask.configure {
             // Uncomment this next line if you need to debug tests in CI
-            // testLogging.showStandardStreams = true
+            testLogging.showStandardStreams = true
             maxParallelForks = 1
             environment["pact_do_not_track"] = "true"
             val pactProviderTag = System.getenv("PACT_PROVIDER_TAG")
