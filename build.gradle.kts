@@ -5,7 +5,13 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.2"
+  // Bumped from 11.1.2 to 11.1.5 to pick up patched Tomcat 11.0.30 (floats transitively, fixing
+  // the December 2026 Apache Tomcat security batch) and patched Jackson 2.21.10/3.1.10
+  // (CVE-2026-142546). NOTE: 11.1.6 is available but upgrades Kotlin to 2.5.0, which the CodeQL
+  // Java/Kotlin extractor currently rejects ("Kotlin version 2.5.0 is too recent"), breaking our
+  // CodeQL workflow - stay on 11.1.5 until CodeQL supports it, and use the spring-framework.version
+  // override below to pick up the Spring fix in the meantime.
+  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.5"
   `jvm-test-suite`
   kotlin("plugin.spring") version "2.4.21"
   kotlin("plugin.jpa") version "2.4.21"
@@ -25,6 +31,10 @@ configurations {
 
 // CVE-2026-147430
 ext["netty.version"] = "4.2.22.Final"
+// Spring Boot 4.1.1 (managed by the plugin above) only brings Spring Framework 7.1.0, which is
+// still vulnerable. Override to the patched version until the plugin manages Spring Boot 4.2.1+.
+// CVE-2026-59451 / CVE-2026-59495 / CVE-2026-59496
+ext["spring-framework.version"] = "7.1.1"
 
 dependencies {
   val kotestVersion = "6.2.7"
@@ -54,8 +64,12 @@ dependencies {
   implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:$springdocVersion")
 
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
-  implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.29")
-  implementation("org.apache.tomcat.embed:tomcat-embed-websocket:11.0.29")
+  // Plugin 11.1.5 (above) only manages Tomcat 11.0.27, which is still vulnerable. Override to the
+  // patched version until the plugin manages Tomcat 11.0.30+.
+  // Fixes the December 2026 Apache Tomcat security batch, including CVE-2026-95517,
+  // CVE-2026-133325, CVE-2026-135902 (Critical) and several High severity CVEs.
+  implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.30")
+  implementation("org.apache.tomcat.embed:tomcat-embed-websocket:11.0.30")
 
   testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
   testImplementation("com.ninja-squad:springmockk:5.0.1")
