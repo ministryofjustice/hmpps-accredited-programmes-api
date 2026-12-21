@@ -5,7 +5,9 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.2"
+  // Bumped from 11.1.2 to 11.1.6 to pick up Spring Boot 4.2.1 (Spring Framework 7.1.1, fixing
+  // CVE-2026-59451/59495/59496) and patched Jackson 2.21.10/3.1.10 (CVE-2026-142546).
+  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.6"
   `jvm-test-suite`
   kotlin("plugin.spring") version "2.4.21"
   kotlin("plugin.jpa") version "2.4.21"
@@ -54,8 +56,10 @@ dependencies {
   implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:$springdocVersion")
 
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
-  implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.29")
-  implementation("org.apache.tomcat.embed:tomcat-embed-websocket:11.0.29")
+  // Bumped from 11.0.29 to 11.0.30: fixes the December 2026 Apache Tomcat security batch, including
+  // CVE-2026-95517, CVE-2026-133325, CVE-2026-135902 (Critical) and several High severity CVEs.
+  implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.30")
+  implementation("org.apache.tomcat.embed:tomcat-embed-websocket:11.0.30")
 
   testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
   testImplementation("com.ninja-squad:springmockk:5.0.1")
