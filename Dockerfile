@@ -1,6 +1,6 @@
 # Pinned to a digest that includes apt 2.4.15ubuntu0.1, which fixes CVE-2026-109518
 # (SNYK-UBUNTU2204-APT-22204274). Digest covers linux/amd64 and linux/arm64.
-ARG BASE_IMAGE=ghcr.io/ministryofjustice/hmpps-eclipse-temurin:25-jre-jammy@sha256:2f763e2b83124567ceb684ab8641713a5bada318ff6faeff86914094dc6fa85a
+ARG BASE_IMAGE=ghcr.io/ministryofjustice/hmpps-eclipse-temurin:25-jre-jammy@sha256:474e7331fa66c03110590e2f3683d84be83cee8c3b8b55d56f3ac3592a65b8cf
 FROM --platform=$BUILDPLATFORM ${BASE_IMAGE} AS builder
 
 ARG BUILD_NUMBER
