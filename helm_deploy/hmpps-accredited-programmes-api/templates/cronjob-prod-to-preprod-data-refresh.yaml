@@ -39,6 +39,7 @@ data:
     pg_restore --host="$DB_HOST_PREPROD" \
       --username="$DB_USER_PREPROD" \
       --clean \
+      --if-exists \
       --no-owner \
       --verbose \
       --dbname="$DB_NAME_PREPROD" \
