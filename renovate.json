@@ -8,6 +8,21 @@
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "all non major Gradle dependencies",
       "groupSlug": "all-gradle-minor-patch"
+    },
+    {
+      "matchPackageNames": [
+        "uk.gov.justice.hmpps.gradle-spring-boot"
+      ],
+      "allowedVersions": "<11.1.6",
+      "description": "Pinned below 11.1.6 - this bumps the Kotlin Gradle plugin to 2.5.0, which CodeQL's Java/Kotlin extractor does not yet support ('Kotlin version 2.5.0 is too recent'). Remove once CodeQL supports Kotlin >=2.5.0, see build.gradle.kts."
+    },
+    {
+      "matchPackageNames": [
+        "org.jetbrains.kotlin.plugin.spring",
+        "org.jetbrains.kotlin.plugin.jpa"
+      ],
+      "allowedVersions": "<2.5.0",
+      "description": "Pinned below 2.5.0 - CodeQL's Java/Kotlin extractor does not yet support Kotlin 2.5.0 ('Kotlin version 2.5.0 is too recent'). Remove once CodeQL supports it, see build.gradle.kts."
     }
   ]
 }
