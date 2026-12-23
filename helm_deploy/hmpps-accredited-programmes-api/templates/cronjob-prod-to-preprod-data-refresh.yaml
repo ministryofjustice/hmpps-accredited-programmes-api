@@ -9,6 +9,10 @@ data:
     #!/bin/bash
     set -e
 
+    # Always remove the prod data dump and credentials file, even if a step below fails,
+    # so sensitive data doesn't linger on disk in a failed job's pod.
+    trap 'rm -f /tmp/db.dump /tmp/users.dump ~/.pgpass' EXIT
+
     echo "${DB_HOST}:5432:${DB_NAME}:${DB_USER}:${DB_PASS}" > ~/.pgpass
     echo "${DB_HOST_PREPROD}:5432:${DB_NAME_PREPROD}:${DB_USER_PREPROD}:${DB_PASS_PREPROD}" >> ~/.pgpass
     chmod 0600 ~/.pgpass
@@ -39,6 +43,7 @@ data:
     pg_restore --host="$DB_HOST_PREPROD" \
       --username="$DB_USER_PREPROD" \
       --clean \
+      --if-exists \
       --no-owner \
       --verbose \
       --dbname="$DB_NAME_PREPROD" \
@@ -48,8 +53,6 @@ data:
     psql --host="$DB_HOST_PREPROD" \
       --username="$DB_USER_PREPROD" \
       "$DB_NAME_PREPROD" < /tmp/users.dump
-
-    rm -v /tmp/db.dump /tmp/users.dump ~/.pgpass
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -62,6 +65,9 @@ spec:
     spec:
       backoffLimit: 0
       activeDeadlineSeconds: 1200
+      # Bound how long a finished (succeeded or failed) job's pod lingers, since it may
+      # otherwise hold a prod data dump / DB credentials on disk until manually cleaned up.
+      ttlSecondsAfterFinished: 86400
       template:
         spec:
           {{- if .Values.serviceAccountName }}
