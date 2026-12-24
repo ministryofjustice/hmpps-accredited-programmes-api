@@ -11,10 +11,10 @@ plugins {
   // Java/Kotlin extractor currently rejects ("Kotlin version 2.5.0 is too recent"), breaking our
   // CodeQL workflow - stay on 11.1.5 until CodeQL supports it, and use the spring-framework.version
   // override below to pick up the Spring fix in the meantime.
-  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.5"
+  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.6"
   `jvm-test-suite`
-  kotlin("plugin.spring") version "2.4.21"
-  kotlin("plugin.jpa") version "2.4.21"
+  kotlin("plugin.spring") version "2.5.0"
+  kotlin("plugin.jpa") version "2.5.0"
 }
 
 configurations {
