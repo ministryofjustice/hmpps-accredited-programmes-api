@@ -25,6 +25,17 @@ configurations {
       // APG-2773: swagger-ui 5.34.0 (pulled in transitively via springdoc) bundles a
       // vulnerable dompurify (<3.4.17, multiple CVEs). 5.34.1 bundles dompurify ^3.4.17.
       force("org.webjars:swagger-ui:5.36.0")
+
+      // CVE-2026-135460 / CVE-2026-135461: software.amazon.awssdk:apache5-client (pulled in
+      // transitively via hmpps-sqs-spring-boot-starter) resolves httpclient5 to 5.6.5, which
+      // falls within the vulnerable range [5.6-alpha1, 5.6.6). A plain force() here is
+      // overridden by Spring's BOM-driven rule-based resolution, so use eachDependency instead.
+      eachDependency {
+        if (requested.group == "org.apache.httpcomponents.client5" && requested.name == "httpclient5") {
+          useVersion("5.6.6")
+          because("CVE-2026-135460 / CVE-2026-135461: patch improper certificate validation in SpkiPinningClientTlsStrategy")
+        }
+      }
     }
   }
 }
